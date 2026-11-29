@@ -44,7 +44,7 @@
 ### Схема потока данных
 
 ```text
-X1..Xn (scanf) -> calc_q(X[t], X[t-2]) -> Q -> evaluate_state(|Q| vs L) -> STATE -> check_incident (2 из 3) -> INCIDENT
+X1..Xn -> calc_q(X[t], X[t-2]) -> Q -> evaluate_state(|Q| vs L) -> STATE -> check_incident (2 из 3) -> INCIDENT
 ```
 
 ### Блок-схема
