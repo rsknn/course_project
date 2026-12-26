@@ -1,25 +1,64 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "kp.h"
 
-/* Чтение файла формата Б (значение;время;компонент) с раскладкой по рядам. */
+void trim_tail(char* s) {
+    int len;
+
+    if (s == NULL) {
+        return;
+    }
+    len = (int)strlen(s);
+    while (len > 0) {
+        if (s[len - 1] == '\r' || s[len - 1] == '\n' || s[len - 1] == ' ' || s[len - 1] == '\t') {
+            s[len - 1] = '\0';
+            len--;
+        }
+        else {
+            break;
+        }
+    }
+}
+
+char* skip_delims(char* p) {
+    while (*p != '\0') {
+        if (*p == ';' || *p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') {
+            p++;
+        }
+        else {
+            break;
+        }
+    }
+    return p;
+}
+
 int read_telemetry_file(const char* filename, float hdd[], float ssd[], float app[], int has_hdd[], int has_ssd[], int has_app[], int max_n, int* out_n, FileInfo* info) {
     FILE* fp;
-    char line[1024];
+    char line[4096];
+    char* p;
+    char* sep1;
+    char* sep2;
+    char* next_tok;
+    char comp[32];
+    float val;
+    int t_step;
+    int idx;
+    int max_t;
+    int any_records;
     int i;
-    int max_t = 0;
-    int any_records = 0;
+    int comp_len;
 
-    if (filename == NULL || out_n == NULL || info == NULL) {
+    if (info != NULL) {
+        memset(info, 0, sizeof(*info));
+    }
+    if (out_n != NULL) {
+        *out_n = 0;
+    }
+    if (filename == NULL || hdd == NULL || ssd == NULL || app == NULL || has_hdd == NULL || has_ssd == NULL || has_app == NULL || max_n <= 0) {
         return 0;
     }
-
-    info->read_ok = 0;
-    info->bad_records = 0;
-    info->unknown_comp = 0;
-    info->overflow_count = 0;
-    info->max_t = 0;
 
     for (i = 0; i < max_n; i++) {
         hdd[i] = 0.0f;
@@ -35,84 +74,98 @@ int read_telemetry_file(const char* filename, float hdd[], float ssd[], float ap
         return 0;
     }
 
-    while (fgets(line, sizeof(line), fp) != NULL) {
-        char* p = line;
+    max_t = 0;
+    any_records = 0;
+
+    while (fgets(line, (int)sizeof(line), fp) != NULL) {
+        p = skip_delims(line);
         while (*p != '\0') {
-            float val;
-            int t_step;
-            char comp[16];
-            char* sep1;
-            char* sep2;
-            char* end_rec;
-            size_t len_comp;
-
-            while (*p == ';' || *p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') {
-                p++;
-            }
-            if (*p == '\0') {
-                break;
-            }
-
-            end_rec = strchr(p, '\n');
-            if (end_rec != NULL) {
-                *end_rec = '\0';
-            }
-
             sep1 = strchr(p, ';');
             if (sep1 == NULL) {
-                info->bad_records++;
+                if (info != NULL) {
+                    info->bad_records++;
+                }
                 break;
             }
             *sep1 = '\0';
 
             sep2 = strchr(sep1 + 1, ';');
             if (sep2 == NULL) {
-                info->bad_records++;
+                if (info != NULL) {
+                    info->bad_records++;
+                }
                 break;
             }
             *sep2 = '\0';
+            next_tok = sep2 + 1;
+
+            trim_tail(p);
+            trim_tail(sep1 + 1);
+            trim_tail(next_tok);
 
             if (sscanf(p, "%f", &val) != 1 || sscanf(sep1 + 1, "%d", &t_step) != 1) {
-                info->bad_records++;
-                p = sep2 + 1;
+                if (info != NULL) {
+                    info->bad_records++;
+                }
+                p = skip_delims(next_tok);
                 continue;
             }
 
-            if (t_step < 1) {
-                info->bad_records++;
-                p = sep2 + 1;
-                continue;
+            /* Если в next_tok есть ещё ';' (несколько записей в строке), берём только код компонента */
+            {
+                char* semi_after = strchr(next_tok, ';');
+                if (semi_after != NULL) {
+                    comp_len = (int)(semi_after - next_tok);
+                    if (comp_len >= (int)sizeof(comp)) {
+                        comp_len = (int)sizeof(comp) - 1;
+                    }
+                    memcpy(comp, next_tok, (size_t)comp_len);
+                    comp[comp_len] = '\0';
+                    trim_tail(comp);
+                    next_tok = semi_after + 1;
+                }
+                else {
+                    strncpy(comp, next_tok, sizeof(comp) - 1);
+                    comp[sizeof(comp) - 1] = '\0';
+                    trim_tail(comp);
+                    next_tok = next_tok + strlen(next_tok);
+                }
             }
 
-            len_comp = strlen(sep2 + 1);
-            while (len_comp > 0 && (sep2[1 + len_comp - 1] == ' ' || sep2[1 + len_comp - 1] == '\r')) {
-                sep2[1 + len_comp - 1] = '\0';
-                len_comp--;
+            if (t_step <= 0) {
+                if (info != NULL) {
+                    info->bad_records++;
+                }
+                p = skip_delims(next_tok);
+                continue;
             }
-            strncpy(comp, sep2 + 1, sizeof(comp) - 1);
-            comp[sizeof(comp) - 1] = '\0';
 
             if (t_step > max_n) {
-                info->overflow_count++;
-                p = sep2 + 1;
+                if (info != NULL) {
+                    info->overflow_count++;
+                }
+                p = skip_delims(next_tok);
                 continue;
             }
 
+            idx = t_step - 1;
             if (strcmp(comp, "HDD") == 0) {
-                hdd[t_step - 1] = val;
-                has_hdd[t_step - 1] = 1;
+                hdd[idx] = val;
+                has_hdd[idx] = 1;
             }
             else if (strcmp(comp, "SSD") == 0) {
-                ssd[t_step - 1] = val;
-                has_ssd[t_step - 1] = 1;
+                ssd[idx] = val;
+                has_ssd[idx] = 1;
             }
             else if (strcmp(comp, "APP") == 0) {
-                app[t_step - 1] = val;
-                has_app[t_step - 1] = 1;
+                app[idx] = val;
+                has_app[idx] = 1;
             }
             else {
-                info->unknown_comp++;
-                p = sep2 + 1;
+                if (info != NULL) {
+                    info->unknown_comp++;
+                }
+                p = skip_delims(next_tok);
                 continue;
             }
 
@@ -120,20 +173,26 @@ int read_telemetry_file(const char* filename, float hdd[], float ssd[], float ap
                 max_t = t_step;
             }
             any_records = 1;
-            p = sep2 + 1;
+            p = skip_delims(next_tok);
         }
     }
 
     fclose(fp);
 
-    if (!any_records || max_t <= 0) {
-        *out_n = 0;
+    if (any_records == 0 || max_t <= 0) {
+        if (out_n != NULL) {
+            *out_n = 0;
+        }
         return 0;
     }
 
-    info->read_ok = 1;
-    info->max_t = max_t;
-    *out_n = max_t;
+    if (info != NULL) {
+        info->read_ok = 1;
+        info->max_t = max_t;
+    }
+    if (out_n != NULL) {
+        *out_n = max_t;
+    }
     return 1;
 }
 
