@@ -16,6 +16,8 @@ typedef struct {
     int max_t;
 } FileInfo;
 
+void trim_tail(char* s);
+char* skip_delims(char* p);
 int read_telemetry_file(const char* filename, float hdd[], float ssd[], float app[], int has_hdd[], int has_ssd[], int has_app[], int max_n, int* out_n, FileInfo* info);
 int calc_q(float x_cur, float x_prev, float* out_q);
 int evaluate_state(float q, float l_crit);
