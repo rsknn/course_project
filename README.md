@@ -60,17 +60,17 @@ $$\bar{X} = \frac{1}{n}\sum_{i=0}^{n-1} a[i], \quad \min = \min_{0 \le i < n} a[
 
 [Ссылка на изображение блок-схемы](https://clck.ru/3Xsh95)
 
-3. **Расчёт производного показателя $Q$ (`calc_q`):** 
+2. **Расчёт производного показателя $Q$ (`calc_q`):** 
 <img width="747" height="1057" alt="image" src="https://github.com/user-attachments/assets/3a85a860-ed0e-4104-b43e-602b1e06143f" />
 
 [Ссылка на изображение блок-схемы](https://clck.ru/3Xsh9Z)
 
-4. **Контроль состояний и выявление инцидентов (`evaluate_state`, `check_incident`):**
+3. **Контроль состояний и выявление инцидентов (`evaluate_state`, `check_incident`):**
 <img width="844" height="1352" alt="image" src="https://github.com/user-attachments/assets/5e3f4ad6-d3dd-44a2-9596-383b4db4460d" />
 
 [Ссылка на изображение блок-схемы](https://clck.ru/3Xsh9d)
 
-5. **Статистический анализ (`calc_mean`, `calc_min`, `calc_max`):** 
+4. **Статистический анализ (`calc_mean`, `calc_min`, `calc_max`):** 
 <img width="628" height="1797" alt="image" src="https://github.com/user-attachments/assets/0e5f5b62-657d-453f-aba7-f70c960e656e" />
 
 [Ссылка на изображение блок-схемы](https://clck.ru/3Xsh9n)
