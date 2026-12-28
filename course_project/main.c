@@ -109,6 +109,9 @@ int main() {
         else if (choice == 4) {
             printf("Введите k (>= 1) и L (> 0): ");
             if (scanf("%d %f", &k, &l_crit) != 2 || k < 1 || l_crit <= 0.0f) {
+                int ch;
+                while ((ch = getchar()) != EOF && ch != '\n') {
+                }
                 k = 2;
                 l_crit = 1.5f;
                 printf("Некорректный ввод, заданы k=2, L=1.5\n");
