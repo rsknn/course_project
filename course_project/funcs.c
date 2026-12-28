@@ -1,54 +1,19 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include "kp.h"
 
-void trim_tail(char* s) {
-    int len;
-
-    if (s == NULL) {
-        return;
-    }
-    len = (int)strlen(s);
-    while (len > 0) {
-        if (s[len - 1] == '\r' || s[len - 1] == '\n' || s[len - 1] == ' ' || s[len - 1] == '\t') {
-            s[len - 1] = '\0';
-            len--;
-        }
-        else {
-            break;
-        }
-    }
-}
-
-char* skip_delims(char* p) {
-    while (*p != '\0') {
-        if (*p == ';' || *p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') {
-            p++;
-        }
-        else {
-            break;
-        }
-    }
-    return p;
-}
-
 int read_telemetry_file(const char* filename, float hdd[], float ssd[], float app[], int has_hdd[], int has_ssd[], int has_app[], int max_n, int* out_n, FileInfo* info) {
     FILE* fp;
-    char line[4096];
-    char* p;
-    char* sep1;
-    char* sep2;
-    char* next_tok;
-    char comp[32];
     float val;
     int t_step;
+    char comp[32];
     int idx;
     int max_t;
     int any_records;
     int i;
-    int comp_len;
+    int res;
+    int ch;
 
     if (info != NULL) {
         memset(info, 0, sizeof(*info));
@@ -77,107 +42,70 @@ int read_telemetry_file(const char* filename, float hdd[], float ssd[], float ap
     max_t = 0;
     any_records = 0;
 
-    while (fgets(line, (int)sizeof(line), fp) != NULL) {
-        p = skip_delims(line);
-        while (*p != '\0') {
-            sep1 = strchr(p, ';');
-            if (sep1 == NULL) {
-                if (info != NULL) {
-                    info->bad_records++;
-                }
-                break;
+    while ((res = fscanf(fp, " %f ; %d ; %31[^;\r\n]", &val, &t_step, comp)) != EOF) {
+        if (res != 3) {
+            if (info != NULL) {
+                info->bad_records++;
             }
-            *sep1 = '\0';
-
-            sep2 = strchr(sep1 + 1, ';');
-            if (sep2 == NULL) {
-                if (info != NULL) {
-                    info->bad_records++;
-                }
-                break;
+            while ((ch = fgetc(fp)) != EOF && ch != ';' && ch != '\n') {
             }
-            *sep2 = '\0';
-            next_tok = sep2 + 1;
-
-            trim_tail(p);
-            trim_tail(sep1 + 1);
-            trim_tail(next_tok);
-
-            if (sscanf(p, "%f", &val) != 1 || sscanf(sep1 + 1, "%d", &t_step) != 1) {
-                if (info != NULL) {
-                    info->bad_records++;
-                }
-                p = skip_delims(next_tok);
-                continue;
-            }
-
-            /* Если в next_tok есть ещё ';' (несколько записей в строке), берём только код компонента */
-            {
-                char* semi_after = strchr(next_tok, ';');
-                if (semi_after != NULL) {
-                    comp_len = (int)(semi_after - next_tok);
-                    if (comp_len >= (int)sizeof(comp)) {
-                        comp_len = (int)sizeof(comp) - 1;
-                    }
-                    memcpy(comp, next_tok, (size_t)comp_len);
-                    comp[comp_len] = '\0';
-                    trim_tail(comp);
-                    next_tok = semi_after + 1;
-                }
-                else {
-                    strncpy(comp, next_tok, sizeof(comp) - 1);
-                    comp[sizeof(comp) - 1] = '\0';
-                    trim_tail(comp);
-                    next_tok = next_tok + strlen(next_tok);
-                }
-            }
-
-            if (t_step <= 0) {
-                if (info != NULL) {
-                    info->bad_records++;
-                }
-                p = skip_delims(next_tok);
-                continue;
-            }
-
-            if (t_step > max_n) {
-                if (info != NULL) {
-                    info->overflow_count++;
-                }
-                p = skip_delims(next_tok);
-                continue;
-            }
-
-            idx = t_step - 1;
-            if (strcmp(comp, "HDD") == 0) {
-                hdd[idx] = val;
-                has_hdd[idx] = 1;
-            }
-            else if (strcmp(comp, "SSD") == 0) {
-                ssd[idx] = val;
-                has_ssd[idx] = 1;
-            }
-            else if (strcmp(comp, "APP") == 0) {
-                app[idx] = val;
-                has_app[idx] = 1;
-            }
-            else {
-                if (info != NULL) {
-                    info->unknown_comp++;
-                }
-                p = skip_delims(next_tok);
-                continue;
-            }
-
-            if (t_step > max_t) {
-                max_t = t_step;
-            }
-            any_records = 1;
-            p = skip_delims(next_tok);
+            continue;
         }
+
+        /* Пропускаем разделитель ';' после кода компонента, если в строке несколько записей */
+        ch = fgetc(fp);
+        if (ch != EOF && ch != ';' && ch != '\n' && ch != '\r') {
+            ungetc(ch, fp);
+        }
+
+        if (t_step <= 0) {
+            if (info != NULL) {
+                info->bad_records++;
+            }
+            continue;
+        }
+
+        if (t_step > max_n) {
+            if (info != NULL) {
+                info->overflow_count++;
+            }
+            continue;
+        }
+
+        idx = t_step - 1;
+        if (strcmp(comp, "HDD") == 0) {
+            hdd[idx] = val;
+            has_hdd[idx] = 1;
+        }
+        else if (strcmp(comp, "SSD") == 0) {
+            ssd[idx] = val;
+            has_ssd[idx] = 1;
+        }
+        else if (strcmp(comp, "APP") == 0) {
+            app[idx] = val;
+            has_app[idx] = 1;
+        }
+        else {
+            if (info != NULL) {
+                info->unknown_comp++;
+            }
+            continue;
+        }
+
+        if (t_step > max_t) {
+            max_t = t_step;
+        }
+        any_records = 1;
     }
 
-    fclose(fp);
+    if (ferror(fp)) {
+        fclose(fp);
+        return 0;
+    }
+
+    if (fclose(fp) != 0) {
+        return 0;
+    }
 
     if (any_records == 0 || max_t <= 0) {
         if (out_n != NULL) {
