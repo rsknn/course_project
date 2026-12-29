@@ -56,24 +56,24 @@ $$\bar{X} = \frac{1}{n}\sum_{i=0}^{n-1} a[i], \quad \min = \min_{0 \le i < n} a[
 ## 5. Блок-схемы
 
 1. **Чтение телеметрии из файла (`read_telemetry_file`):** 
-<img width="794" height="1308" alt="image" src="https://github.com/user-attachments/assets/555ff700-edde-48b4-b1c7-d1480b370195" />
+<img width="820" height="1522" alt="image" src="https://github.com/user-attachments/assets/fe3863ca-9e6e-46b5-9a95-c125624c526f" />
 
-[Ссылка на изображение блок-схемы](https://clck.ru/3Xsh95)
+[Ссылка на изображение блок-схемы](https://clck.ru/3Xuquh)
 
 2. **Расчёт производного показателя $Q$ (`calc_q`):** 
-<img width="747" height="1057" alt="image" src="https://github.com/user-attachments/assets/3a85a860-ed0e-4104-b43e-602b1e06143f" />
+<img width="1107" height="1062" alt="image" src="https://github.com/user-attachments/assets/1aed3edd-9c4b-409c-91de-629bbb0d23a1" />
 
-[Ссылка на изображение блок-схемы](https://clck.ru/3Xsh9Z)
+[Ссылка на изображение блок-схемы](https://clck.ru/3Xuquw)
 
 3. **Контроль состояний и выявление инцидентов (`evaluate_state`, `check_incident`):**
-<img width="844" height="1352" alt="image" src="https://github.com/user-attachments/assets/5e3f4ad6-d3dd-44a2-9596-383b4db4460d" />
+<img width="1044" height="1482" alt="image" src="https://github.com/user-attachments/assets/ed823030-2bb0-4d20-8494-82b0c0c6ea88" />
 
-[Ссылка на изображение блок-схемы](https://clck.ru/3Xsh9d)
+[Ссылка на изображение блок-схемы](https://clck.ru/3Xuqv2)
 
 4. **Статистический анализ (`calc_mean`, `calc_min`, `calc_max`):** 
-<img width="628" height="1797" alt="image" src="https://github.com/user-attachments/assets/0e5f5b62-657d-453f-aba7-f70c960e656e" />
+<img width="779" height="1807" alt="image" src="https://github.com/user-attachments/assets/d286472d-2c02-4370-b25d-b21956ec8f89" />
 
-[Ссылка на изображение блок-схемы](https://clck.ru/3Xsh9n)
+[Ссылка на изображение блок-схемы](https://clck.ru/3Xuqvo)
 
 ## 6. Ручной расчёт на контрольных данных
 
